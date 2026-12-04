@@ -6,6 +6,7 @@ gain only because it quietly stopped counting the coin sold at the bottom.
 Gate: UTF-8, 1-140 chars, at most 20 words, single line, no trailing newline.
 """
 
+import hashlib
 import os
 import sys
 
@@ -45,6 +46,13 @@ def main():
         raw = handle.read()
     assert raw == line.encode("utf-8"), "read-back mismatch"
     assert len(raw) == size, "byte size mismatch"
+    mode = os.stat(path).st_mode & 0o777
+    if mode != 0o644:
+        raise ValueError("output mode is %o, expected 0644" % mode)
+    if hashlib.sha256(raw).hexdigest() != hashlib.sha256(
+        line.encode("utf-8")
+    ).hexdigest():
+        raise ValueError("sha256 mismatch after write")
     print("wrote %s (%d bytes, %d words)" % (path, size, len(line.split())))
     return 0
 
